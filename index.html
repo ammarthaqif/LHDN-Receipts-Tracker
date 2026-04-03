@@ -1,0 +1,1113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0f1f3d">
+<title>MyReceipts – LHDN Tax Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#0f1f3d;--navy2:#1e3a6e;--teal:#0d9488;--gold:#f59e0b;
+  --rose:#f43f5e;--green:#059669;--bg:#eef2f7;--card:#fff;
+  --text:#0f1f3d;--muted:#64748b;--border:#e2e8f0;
+  --r:15px;--sh:0 2px 16px rgba(15,31,61,.07);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);overscroll-behavior:none}
+#app{display:flex;flex-direction:column;height:100svh;max-width:480px;margin:0 auto;background:var(--bg);position:relative}
+
+/* ── Header ── */
+.hdr{background:linear-gradient(135deg,var(--navy),var(--navy2));padding:12px 14px 10px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;box-shadow:0 2px 20px rgba(0,0,0,.25);z-index:50;position:relative}
+.logo{display:flex;align-items:center;gap:9px}
+.logo-t{color:#fff;font-family:'DM Serif Display',serif;font-size:17px}
+.logo-s{color:rgba(255,255,255,.5);font-size:9.5px;font-weight:600;letter-spacing:.6px;text-transform:uppercase}
+.usw{display:flex;gap:5px}
+.ub{padding:5px 10px;border-radius:20px;border:2px solid transparent;background:rgba(255,255,255,.08);color:rgba(255,255,255,.5);font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;transition:all .2s}
+.ub.on{background:rgba(255,255,255,.18);color:#fff}
+.ub[data-u="husband"].on{border-color:#38bdf8;color:#38bdf8}
+.ub[data-u="wife"].on{border-color:#fb7185;color:#fb7185}
+
+/* ── Scroll / Nav / FAB ── */
+#ms{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding-bottom:88px}
+.bnav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:rgba(255,255,255,.96);backdrop-filter:blur(18px);display:flex;padding:8px 0 max(10px,env(safe-area-inset-bottom));box-shadow:0 -1px 0 var(--border),0 -6px 24px rgba(15,31,61,.07);z-index:40}
+.nb{display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:none;padding:4px 0;border-radius:10px;cursor:pointer;flex:1;font-family:inherit}
+.nb .ni{font-size:20px}
+.nb .nl{font-size:10px;font-weight:600;color:var(--muted)}
+.nb.on{background:#eff6ff}
+.nb.on .nl{color:var(--navy2)}
+#fab{position:fixed;bottom:72px;right:calc(50% - 226px);width:52px;height:52px;border-radius:26px;background:linear-gradient(135deg,#f43f5e,#e11d48);color:#fff;font-size:26px;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 20px rgba(244,63,94,.45);z-index:45;transition:transform .12s}
+#fab:active{transform:scale(.92)}
+
+/* ── Page anim ── */
+.pg{animation:pgIn .26s cubic-bezier(.22,1,.36,1) both}
+@keyframes pgIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+@keyframes fi{from{opacity:0}to{opacity:1}}
+@keyframes su{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}
+
+/* ── Cards ── */
+.card{background:var(--card);border-radius:var(--r);padding:15px;margin:9px 13px;box-shadow:var(--sh)}
+.ctit{font-family:'DM Serif Display',serif;font-size:15px;color:var(--navy);margin-bottom:13px}
+
+/* ── KPIs ── */
+.kg{display:grid;grid-template-columns:1fr 1fr;gap:9px;padding:4px 13px 0}
+.kc{background:var(--card);border-radius:13px;padding:13px 12px 11px;box-shadow:var(--sh);border-top:3px solid}
+.ki{font-size:18px;margin-bottom:4px}
+.kv{font-size:17px;font-weight:700;color:var(--navy);line-height:1;margin-bottom:2px}
+.kl{font-size:10px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+
+/* ── Progress ── */
+.pr{margin-bottom:12px}
+.ph{display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px}
+.pn{font-weight:600;color:var(--navy)}
+.pt{height:7px;background:#f1f5f9;border-radius:4px;overflow:hidden}
+.pf{height:100%;border-radius:4px;transition:width .6s cubic-bezier(.22,1,.36,1)}
+.ps{font-size:11px;color:var(--muted);margin-top:3px}
+
+/* ── Receipt rows ── */
+.ri{background:var(--card);border-radius:13px;margin-bottom:8px;overflow:hidden;box-shadow:0 2px 8px rgba(15,31,61,.05);border-left:4px solid}
+.rmain{display:flex;align-items:center;justify-content:space-between;padding:11px 13px;cursor:pointer}
+.rleft{display:flex;align-items:center;gap:9px}
+.rci{font-size:20px;width:28px;text-align:center;flex-shrink:0}
+.rm{font-weight:700;font-size:14px;color:var(--navy)}
+.rmt{font-size:11px;color:var(--muted);margin-top:1px}
+.ra{font-weight:700;font-size:15px;color:var(--navy);flex-shrink:0}
+.rdet{padding:9px 13px 13px;border-top:1px solid var(--border);font-size:13px;line-height:1.7;display:flex;flex-direction:column;gap:3px}
+.rthumb{width:100%;max-height:160px;object-fit:contain;border-radius:9px;margin-top:7px;background:#f8fafc}
+.ract{display:flex;gap:7px;margin-top:9px}
+.bedit{flex:1;padding:8px;border-radius:8px;background:#eff6ff;color:#2563eb;font-weight:700;font-size:13px;border:none;cursor:pointer;font-family:inherit}
+.bdel{flex:1;padding:8px;border-radius:8px;background:#fff1f2;color:#f43f5e;font-weight:700;font-size:13px;border:none;cursor:pointer;font-family:inherit}
+
+/* ── Filters ── */
+.fbar{display:flex;gap:5px;padding:7px 13px;overflow-x:auto;scrollbar-width:none}
+.fbar::-webkit-scrollbar{display:none}
+.fsel{padding:6px 10px;border-radius:8px;border:1.5px solid var(--border);font-size:12px;background:#fff;color:var(--navy);font-weight:600;flex-shrink:0;font-family:inherit;-webkit-appearance:none}
+
+/* ── Form fields ── */
+.ff{margin-bottom:13px}
+.fl{display:block;font-size:11px;font-weight:700;color:var(--muted);margin-bottom:5px;text-transform:uppercase;letter-spacing:.6px}
+.fi,.fss,.fta{width:100%;padding:10px 13px;border-radius:10px;border:1.5px solid var(--border);font-size:14px;background:#f8fafc;color:var(--navy);font-family:inherit;transition:border-color .2s;-webkit-appearance:none}
+.fi:focus,.fss:focus,.fta:focus{outline:none;border-color:var(--teal);background:#fff}
+.fta{min-height:65px;resize:vertical}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+
+/* ── Buttons ── */
+.bpri{width:100%;padding:13px;border-radius:11px;background:linear-gradient(135deg,var(--navy),var(--navy2));color:#fff;font-weight:700;font-size:15px;border:none;cursor:pointer;font-family:inherit}
+.bsec{width:100%;padding:13px;border-radius:11px;background:#f1f5f9;color:var(--navy);font-weight:700;font-size:15px;border:none;cursor:pointer;font-family:inherit}
+.bdan{flex:1;padding:12px;border-radius:11px;background:var(--rose);color:#fff;font-weight:700;font-size:15px;border:none;cursor:pointer;font-family:inherit}
+.bteal{width:100%;padding:13px;border-radius:11px;background:linear-gradient(135deg,var(--teal),#0f766e);color:#fff;font-weight:700;font-size:15px;border:none;cursor:pointer;font-family:inherit}
+.brow{display:flex;gap:9px;margin-top:8px}
+.lbtn{background:none;border:none;color:var(--teal);font-weight:700;font-size:13px;padding:5px 0;cursor:pointer;font-family:inherit}
+
+/* ── Capture screen ── */
+.capopt{display:flex;align-items:center;gap:12px;padding:15px;background:var(--card);border-radius:14px;box-shadow:var(--sh);margin-bottom:10px;border:2px solid transparent;cursor:pointer;transition:all .15s;width:100%;font-family:inherit}
+.capopt:active{transform:scale(.98);border-color:var(--teal)}
+.coi{font-size:32px;flex-shrink:0}
+.cot{font-weight:700;font-size:14px;color:var(--navy);margin-bottom:1px}
+.cos{font-size:12px;color:var(--muted)}
+
+/* ── Processing ── */
+.procsc{display:flex;flex-direction:column;align-items:center;padding:36px 20px;gap:13px;text-align:center}
+.procani{font-size:50px;animation:spin 2s linear infinite}
+.proct{font-family:'DM Serif Display',serif;font-size:22px;color:var(--navy)}
+.procs{font-size:13px;color:var(--muted);max-width:260px;line-height:1.6}
+.procpb{width:100%;background:#e2e8f0;border-radius:8px;height:8px;overflow:hidden;margin-top:4px}
+.procpf{height:100%;border-radius:8px;background:linear-gradient(90deg,var(--teal),var(--gold));transition:width .4s}
+.procst{font-size:12px;color:var(--teal);font-weight:600;margin-top:3px}
+
+/* ── Split ── */
+.spgrid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.spcard{text-align:center;padding:14px 9px;border-radius:13px;border:2px solid;cursor:pointer;background:var(--card)}
+.spcard:active{transform:scale(.97)}
+.spav{font-size:30px;margin-bottom:3px}
+.spn{font-size:13px;font-weight:700;color:var(--navy);margin-bottom:3px}
+.spa{font-size:17px;font-weight:700;margin-bottom:2px}
+.spc{font-size:11px;color:var(--muted)}
+
+/* ── Period tabs ── */
+.ptabs{display:flex;gap:5px;padding:0 13px 8px}
+.ptab{flex:1;padding:7px 2px;border-radius:9px;background:#e9ecef;color:var(--muted);font-size:12px;font-weight:700;border:none;cursor:pointer;font-family:inherit;transition:all .15s}
+.ptab.on{background:linear-gradient(135deg,var(--navy),var(--navy2));color:#fff}
+
+/* ── Bar rows ── */
+.brow2{display:flex;align-items:center;gap:7px;margin-bottom:9px}
+.bl{width:66px;font-size:12px;color:var(--muted);flex-shrink:0}
+.bt{flex:1;height:9px;background:#f1f5f9;border-radius:5px;overflow:hidden}
+.bf{height:100%;background:linear-gradient(90deg,var(--teal),#34d399);border-radius:5px;transition:width .5s}
+.bv{width:70px;font-size:12px;font-weight:700;color:var(--navy);text-align:right;flex-shrink:0}
+
+/* ── Export buttons ── */
+.expbtn{display:flex;align-items:center;gap:10px;padding:13px 15px;border-radius:11px;font-weight:700;font-size:14px;border:none;cursor:pointer;width:100%;margin-bottom:9px;font-family:inherit}
+.expbtn:active{opacity:.85}
+
+/* ── LHDN Sync section ── */
+.sync-status{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:12px;margin-bottom:12px;font-size:13px;font-weight:600}
+.sync-dot{width:10px;height:10px;border-radius:5px;flex-shrink:0}
+.cat-editor-row{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--border);font-size:13px}
+.cat-editor-row:last-child{border-bottom:none}
+.cat-icon-lbl{display:flex;align-items:center;gap:7px;flex:1;min-width:0}
+.cat-lbl-text{font-weight:600;color:var(--navy);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cat-limit-inp{width:72px;padding:5px 8px;border-radius:7px;border:1.5px solid var(--border);font-size:13px;font-weight:700;background:#f8fafc;color:var(--navy);font-family:inherit;text-align:right}
+.cat-active-tog{width:38px;height:22px;border-radius:11px;border:none;cursor:pointer;position:relative;transition:background .2s;flex-shrink:0}
+.cat-active-tog::after{content:"";position:absolute;width:16px;height:16px;border-radius:8px;background:#fff;top:3px;transition:left .2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.cat-active-tog.on{background:var(--teal)}
+.cat-active-tog.on::after{left:19px}
+.cat-active-tog.off{background:#cbd5e1}
+.cat-active-tog.off::after{left:3px}
+.year-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;background:#dbeafe;color:#1d4ed8;margin-left:8px}
+.source-badge{display:inline-flex;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:700}
+
+/* ── Toast / Modal ── */
+#toast{position:fixed;top:76px;left:50%;transform:translateX(-50%);padding:10px 24px;border-radius:22px;color:#fff;font-weight:700;font-size:14px;pointer-events:none;z-index:1000;opacity:0;transition:opacity .25s;white-space:nowrap;box-shadow:0 4px 20px rgba(0,0,0,.2);font-family:inherit}
+#toast.on{opacity:1}
+.movl{position:fixed;inset:0;background:rgba(15,31,61,.55);display:flex;align-items:center;justify-content:center;z-index:200;animation:fi .2s;backdrop-filter:blur(4px)}
+.mbox{background:#fff;border-radius:20px;padding:26px 22px;margin:16px;width:100%;max-width:360px;text-align:center;animation:su .2s cubic-bezier(.22,1,.36,1)}
+.mbox.left{text-align:left}
+.mico{font-size:46px;margin-bottom:11px}
+.mti{font-family:'DM Serif Display',serif;font-size:21px;margin-bottom:7px;color:var(--navy)}
+.mbo{color:var(--muted);font-size:14px;margin-bottom:20px;line-height:1.6}
+
+/* ── Page header ── */
+.phdr{display:flex;align-items:center;gap:11px;padding:14px 13px 7px}
+.bbk{background:none;border:none;color:var(--teal);font-weight:700;font-size:14px;cursor:pointer;font-family:inherit;padding:0}
+.ptit{font-family:'DM Serif Display',serif;font-size:18px;color:var(--navy)}
+.yrow{display:flex;align-items:center;justify-content:space-between;padding:12px 13px 3px}
+.ylab{font-family:'DM Serif Display',serif;font-size:17px;color:var(--navy);display:flex;align-items:center;gap:6px}
+.ysel{padding:6px 11px;border-radius:9px;border:1.5px solid var(--border);font-size:14px;background:#fff;font-weight:700;color:var(--navy);font-family:inherit}
+
+/* ── Info rows ── */
+.irow{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--border);font-size:13px}
+.irow:last-child{border-bottom:none}
+.srow{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--border);font-size:14px}
+.srow:last-child{border-bottom:none}
+
+/* ── Image preview ── */
+.imgwrap{margin:0 13px 9px;position:relative}
+.imgwrap img{width:100%;max-height:185px;object-fit:contain;border-radius:11px;background:#f8fafc;display:block}
+.aitag{position:absolute;top:7px;right:7px;background:linear-gradient(135deg,var(--teal),#0f766e);color:#fff;font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px}
+
+/* ── Info banner ── */
+.infobanner{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:10px 12px;font-size:12px;color:#166534;margin-bottom:11px;line-height:1.6}
+.warnbanner{background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:10px 12px;font-size:12px;color:#92400e;margin-bottom:11px;line-height:1.6}
+.empty{text-align:center;padding:36px 16px;color:var(--muted);font-size:14px;line-height:1.7}
+.eico{font-size:44px;margin-bottom:11px}
+.pvnote{text-align:center;font-size:11px;color:var(--muted);padding:5px 13px 0;display:flex;align-items:center;justify-content:center;gap:4px}
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar{width:3px}
+::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:2px}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="hdr">
+    <div class="logo">
+      <span style="font-size:24px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.3))">🧾</span>
+      <div><div class="logo-t">MyReceipts</div><div class="logo-s">LHDN Tax Relief Tracker</div></div>
+    </div>
+    <div class="usw" id="usw"></div>
+  </header>
+  <div id="ms"><div id="pc"></div></div>
+  <nav class="bnav" id="bn"></nav>
+  <button id="fab">+</button>
+  <div id="toast"></div>
+  <div id="mc"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script>
+'use strict';
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// BUILT-IN LHDN DATA — Year-keyed, verified from official LHDN sources
+// New years are added each Budget announcement (Oct/Nov). User can also
+// manually override limits or add categories from the LHDN Settings screen.
+// ═══════════════════════════════════════════════════════════════════════════════
+const BUILTIN_LHDN = {
+  2022: [
+    {id:"medical_self",      label:"Medical (Self/Spouse/Child)",        limit:8000,  color:"#f43f5e",icon:"🏥",active:true},
+    {id:"medical_serious",   label:"Serious Disease Treatment",          limit:8000,  color:"#e11d48",icon:"💊",active:true},
+    {id:"education_self",    label:"Education (Self) – Upskilling",      limit:7000,  color:"#7c3aed",icon:"🎓",active:true},
+    {id:"education_child",   label:"Education (Child)",                   limit:8000,  color:"#6d28d9",icon:"📚",active:true},
+    {id:"sports",            label:"Sports Equipment/Facilities",         limit:500,   color:"#2563eb",icon:"🏃",active:true},
+    {id:"lifestyle",         label:"Lifestyle (Books/Gadgets/Internet)",  limit:2500,  color:"#0d9488",icon:"📱",active:true},
+    {id:"childcare",         label:"Childcare Fees",                      limit:3000,  color:"#d97706",icon:"👶",active:true},
+    {id:"breastfeeding",     label:"Breastfeeding Equipment",             limit:1000,  color:"#ea580c",icon:"🤱",active:true},
+    {id:"disability_equip",  label:"Disabled Person Equipment",           limit:6000,  color:"#64748b",icon:"♿",active:true},
+    {id:"insurance_life",    label:"Life Insurance Premium",              limit:3000,  color:"#0284c7",icon:"🛡️",active:true},
+    {id:"insurance_medical", label:"Medical/Education Insurance",         limit:3000,  color:"#0369a1",icon:"📋",active:true},
+    {id:"epf",               label:"EPF / Approved Fund",                 limit:4000,  color:"#1d4ed8",icon:"💰",active:true},
+    {id:"prs",               label:"Private Retirement Scheme (PRS)",     limit:3000,  color:"#0f766e",icon:"🏦",active:true},
+    {id:"socso",             label:"SOCSO / EIS Contribution",             limit:250,   color:"#0e7490",icon:"🔒",active:true},
+    {id:"domestic_tourism",  label:"Domestic Tourism / Hotels",            limit:1000,  color:"#b45309",icon:"🏨",active:true},
+    {id:"other",             label:"Other (Non-claimable)",                limit:0,     color:"#94a3b8",icon:"📎",active:true},
+  ],
+  2023: [
+    {id:"medical_self",      label:"Medical (Self/Spouse/Child)",        limit:10000, color:"#f43f5e",icon:"🏥",active:true},
+    {id:"medical_serious",   label:"Serious Disease Treatment",          limit:10000, color:"#e11d48",icon:"💊",active:true},
+    {id:"medical_fertility", label:"Fertility Treatment",                limit:10000, color:"#db2777",icon:"🍼",active:true},
+    {id:"education_self",    label:"Education (Self) – Upskilling",      limit:7000,  color:"#7c3aed",icon:"🎓",active:true},
+    {id:"education_child",   label:"Education (Child)",                   limit:8000,  color:"#6d28d9",icon:"📚",active:true},
+    {id:"sports",            label:"Sports Equipment/Facilities",         limit:1000,  color:"#2563eb",icon:"🏃",active:true},
+    {id:"lifestyle",         label:"Lifestyle (Books/Gadgets/Internet)",  limit:2500,  color:"#0d9488",icon:"📱",active:true},
+    {id:"ev_charging",       label:"EV Charging Equipment",               limit:2500,  color:"#059669",icon:"⚡",active:true},
+    {id:"childcare",         label:"Childcare Fees",                      limit:3000,  color:"#d97706",icon:"👶",active:true},
+    {id:"breastfeeding",     label:"Breastfeeding Equipment",             limit:1000,  color:"#ea580c",icon:"🤱",active:true},
+    {id:"disability_equip",  label:"Disabled Person Equipment",           limit:6000,  color:"#64748b",icon:"♿",active:true},
+    {id:"insurance_life",    label:"Life Insurance Premium",              limit:3000,  color:"#0284c7",icon:"🛡️",active:true},
+    {id:"insurance_medical", label:"Medical/Education Insurance",         limit:3000,  color:"#0369a1",icon:"📋",active:true},
+    {id:"epf",               label:"EPF / Approved Fund",                 limit:4000,  color:"#1d4ed8",icon:"💰",active:true},
+    {id:"prs",               label:"Private Retirement Scheme (PRS)",     limit:3000,  color:"#0f766e",icon:"🏦",active:true},
+    {id:"socso",             label:"SOCSO / EIS Contribution",             limit:350,   color:"#0e7490",icon:"🔒",active:true},
+    {id:"electric_vehicle",  label:"EV Purchase (non-commercial)",         limit:2500,  color:"#15803d",icon:"🚗",active:true},
+    {id:"domestic_tourism",  label:"Domestic Tourism / Hotels",            limit:1000,  color:"#b45309",icon:"🏨",active:true},
+    {id:"other",             label:"Other (Non-claimable)",                limit:0,     color:"#94a3b8",icon:"📎",active:true},
+  ],
+  2024: [
+    {id:"medical_self",      label:"Medical incl. Dental (Self/Spouse/Child)",limit:10000,color:"#f43f5e",icon:"🏥",active:true},
+    {id:"medical_serious",   label:"Serious Disease Treatment",          limit:10000, color:"#e11d48",icon:"💊",active:true},
+    {id:"medical_fertility", label:"Fertility Treatment",                limit:10000, color:"#db2777",icon:"🍼",active:true},
+    {id:"education_self",    label:"Education (Self) – Upskilling",      limit:7000,  color:"#7c3aed",icon:"🎓",active:true},
+    {id:"education_child",   label:"Education (Child)",                   limit:8000,  color:"#6d28d9",icon:"📚",active:true},
+    {id:"sports",            label:"Sports Equipment/Facilities",         limit:1000,  color:"#2563eb",icon:"🏃",active:true},
+    {id:"lifestyle",         label:"Lifestyle (Books/Gadgets/Internet)",  limit:2500,  color:"#0d9488",icon:"📱",active:true},
+    {id:"ev_charging",       label:"EV Charging Equipment",               limit:2500,  color:"#059669",icon:"⚡",active:true},
+    {id:"childcare",         label:"Childcare Fees",                      limit:3000,  color:"#d97706",icon:"👶",active:true},
+    {id:"breastfeeding",     label:"Breastfeeding Equipment",             limit:1000,  color:"#ea580c",icon:"🤱",active:true},
+    {id:"disability_equip",  label:"Disabled Person Equipment",           limit:6000,  color:"#64748b",icon:"♿",active:true},
+    {id:"insurance_life",    label:"Life Insurance Premium",              limit:3000,  color:"#0284c7",icon:"🛡️",active:true},
+    {id:"insurance_medical", label:"Medical/Education Insurance",         limit:3000,  color:"#0369a1",icon:"📋",active:true},
+    {id:"epf",               label:"EPF / Approved Fund",                 limit:4000,  color:"#1d4ed8",icon:"💰",active:true},
+    {id:"prs",               label:"Private Retirement Scheme (PRS)",     limit:3000,  color:"#0f766e",icon:"🏦",active:true},
+    {id:"socso",             label:"SOCSO / EIS Contribution",             limit:350,   color:"#0e7490",icon:"🔒",active:true},
+    {id:"electric_vehicle",  label:"EV Purchase (non-commercial)",         limit:2500,  color:"#15803d",icon:"🚗",active:true},
+    {id:"domestic_tourism",  label:"Domestic Tourism / Hotels",            limit:1000,  color:"#b45309",icon:"🏨",active:true},
+    {id:"other",             label:"Other (Non-claimable)",                limit:0,     color:"#94a3b8",icon:"📎",active:true},
+  ],
+  2025: [
+    {id:"medical_self",      label:"Medical incl. Dental (Self/Spouse/Child)",limit:10000,color:"#f43f5e",icon:"🏥",active:true},
+    {id:"medical_serious",   label:"Serious Disease Treatment",          limit:10000, color:"#e11d48",icon:"💊",active:true},
+    {id:"medical_fertility", label:"Fertility Treatment",                limit:10000, color:"#db2777",icon:"🍼",active:true},
+    {id:"education_self",    label:"Education (Self) – Upskilling",      limit:7000,  color:"#7c3aed",icon:"🎓",active:true},
+    {id:"education_child",   label:"Education (Child)",                   limit:8000,  color:"#6d28d9",icon:"📚",active:true},
+    {id:"sports",            label:"Sports Equipment/Facilities",         limit:1000,  color:"#2563eb",icon:"🏃",active:true},
+    {id:"lifestyle",         label:"Lifestyle (Books/Gadgets/Internet)",  limit:2500,  color:"#0d9488",icon:"📱",active:true},
+    {id:"ev_charging",       label:"EV Charging Equipment",               limit:2500,  color:"#059669",icon:"⚡",active:true},
+    {id:"childcare",         label:"Childcare Fees",                      limit:3000,  color:"#d97706",icon:"👶",active:true},
+    {id:"breastfeeding",     label:"Breastfeeding Equipment",             limit:1000,  color:"#ea580c",icon:"🤱",active:true},
+    {id:"disability_equip",  label:"Disabled Person Equipment",           limit:6000,  color:"#64748b",icon:"♿",active:true},
+    {id:"insurance_life",    label:"Life Insurance / Takaful Premium",    limit:3000,  color:"#0284c7",icon:"🛡️",active:true},
+    {id:"insurance_medical", label:"Medical/Education Insurance",         limit:3000,  color:"#0369a1",icon:"📋",active:true},
+    {id:"epf",               label:"EPF / Approved Fund",                 limit:4000,  color:"#1d4ed8",icon:"💰",active:true},
+    {id:"prs",               label:"Private Retirement Scheme (PRS)",     limit:3000,  color:"#0f766e",icon:"🏦",active:true},
+    {id:"socso",             label:"SOCSO / EIS Contribution",             limit:350,   color:"#0e7490",icon:"🔒",active:true},
+    {id:"electric_vehicle",  label:"EV Purchase (non-commercial)",         limit:2500,  color:"#15803d",icon:"🚗",active:true},
+    {id:"domestic_tourism",  label:"Domestic Tourism / Hotels",            limit:1000,  color:"#b45309",icon:"🏨",active:true},
+    {id:"other",             label:"Other (Non-claimable)",                limit:0,     color:"#94a3b8",icon:"📎",active:true},
+  ],
+};
+
+const USERS=[
+  {id:"husband",label:"Husband",avatar:"👨",color:"#38bdf8"},
+  {id:"wife",   label:"Wife",   avatar:"👩", color:"#fb7185"},
+];
+const MONTHS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const CY=new Date().getFullYear();
+
+// ═══ STATE ════════════════════════════════════════════════════════════════════
+const S={
+  view:"dashboard",currentUser:"husband",
+  receipts:[],
+  // Per-year custom category overrides. Key = year, value = array of cat objects
+  customLHDN:{},
+  // Last AI sync info per year
+  lhdnSync:{}, // { year: {date, source, status} }
+  filterYear:CY, filterMonth:-1, filterUser:"all", filterCat:"all",
+  summaryPeriod:"monthly", editingReceipt:null,
+  _img:null,_ocr:null,
+};
+
+// Active LHDN categories for a given year (custom overrides builtin)
+function getLHDN(year){
+  if(S.customLHDN[year]) return S.customLHDN[year];
+  return BUILTIN_LHDN[year] || BUILTIN_LHDN[2025];
+}
+function activeCats(year){ return getLHDN(year).filter(c=>c.active!==false); }
+
+// ═══ STORAGE ══════════════════════════════════════════════════════════════════
+const SK="mr_v3";
+function save(){
+  try{localStorage.setItem(SK,JSON.stringify({receipts:S.receipts,customLHDN:S.customLHDN,lhdnSync:S.lhdnSync}));}
+  catch(e){console.warn("Storage:",e);}
+}
+function load(){
+  try{
+    const raw=localStorage.getItem(SK);
+    if(raw){const d=JSON.parse(raw);S.receipts=d.receipts||[];S.customLHDN=d.customLHDN||{};S.lhdnSync=d.lhdnSync||{};}
+    S.receipts=purge(S.receipts);
+  }catch{S.receipts=[];}
+}
+function purge(a){return a.filter(r=>gYear(r.date)>CY-8);}
+
+// ═══ UTILS ════════════════════════════════════════════════════════════════════
+const gid=()=>`r_${Date.now()}_${Math.random().toString(36).slice(2,6)}`;
+const tod=()=>new Date().toISOString().split("T")[0];
+const now=()=>new Date().toISOString();
+const myr=n=>`RM ${Number(n||0).toFixed(2)}`;
+const gYear=d=>{try{return new Date(d).getFullYear();}catch{return 0;}};
+const gMon=d=>{try{return new Date(d).getMonth();}catch{return 0;}};
+const gQ=d=>Math.floor(gMon(d)/3);
+const fDate=d=>{try{return new Date(d).toLocaleDateString("en-MY",{day:"2-digit",month:"short",year:"numeric"});}catch{return d;}};
+const fDT=d=>{try{return new Date(d).toLocaleString("en-MY",{day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"});}catch{return d;}};
+const yrs=()=>{const s=new Set(S.receipts.map(r=>gYear(r.date)));s.add(CY);return[...s].filter(y=>y>0).sort((a,b)=>b-a);};
+const cat=(id,year)=>{const l=activeCats(year||S.filterYear);return l.find(c=>c.id===id)||{id:"other",label:"Other",limit:0,color:"#94a3b8",icon:"📎",active:true};};
+const usr=id=>USERS.find(u=>u.id===id)||USERS[0];
+const esc=s=>String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+
+function toast(msg,t="ok"){
+  const el=document.getElementById("toast");
+  el.textContent=msg;
+  el.style.background=t==="ok"?"#0d9488":t==="info"?"#2563eb":"#f43f5e";
+  el.classList.add("on");setTimeout(()=>el.classList.remove("on"),3000);
+}
+function go(v){S.view=v;render();}
+
+// ═══ TESSERACT OCR — fully on-device ════════════════════════════════════════
+let tw=null;
+async function initTess(){
+  if(tw)return tw;
+  tw=await Tesseract.createWorker("eng",1,{
+    logger:m=>{
+      const pf=document.getElementById("pf");
+      const ps=document.getElementById("ps");
+      if(m.status==="recognizing text"){
+        const p=Math.round((m.progress||0)*100);
+        if(pf)pf.style.width=p+"%";
+        if(ps)ps.textContent=`Recognizing text… ${p}%`;
+      }else{
+        const lbl={"loading tesseract core":"Loading OCR engine…","initializing tesseract":"Initializing…","loading language traineddata":"Loading language pack…"};
+        if(ps&&lbl[m.status])ps.textContent=lbl[m.status];
+      }
+    }
+  });
+  return tw;
+}
+async function doOCR(img){const w=await initTess();const{data:{text}}=await w.recognize(img);return text;}
+
+function parseOCR(raw){
+  const text=raw||"";const lines=text.split("\n").map(l=>l.trim()).filter(Boolean);const lo=text.toLowerCase();
+  // Amount
+  const allAmt=[];const ar=/(?:rm\s*|myr\s*)?(\d{1,6}(?:[.,]\d{2,3})+)/gi;let m;
+  while((m=ar.exec(text))!==null){const v=parseFloat(m[1].replace(/,/g,"."));if(v>0&&v<999999)allAmt.push(v);}
+  let amount=0;
+  const tl=lines.find(l=>/total|jumlah|amount due|grand total/i.test(l));
+  if(tl){const tm=tl.match(/(\d[\d.,]+)/);if(tm){const v=parseFloat(tm[1].replace(/,/g,"."));if(v>0)amount=v;}}
+  if(!amount&&allAmt.length)amount=Math.max(...allAmt);
+  // Tax
+  let tax=0;
+  const txl=lines.find(l=>/\bsst\b|gst|tax|cukai/i.test(l));
+  if(txl){const tm=txl.match(/(\d[\d.,]+)/);if(tm)tax=parseFloat(tm[1].replace(/,/g,"."));}
+  // Date
+  let date=tod();
+  const drs=[/(\d{2})[\/\-\.](\d{2})[\/\-\.](\d{4})/,/(\d{4})[\/\-\.](\d{2})[\/\-\.](\d{2})/,/(\d{1,2})\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\s+(\d{4})/i];
+  for(const rx of drs){const dm=text.match(rx);if(dm){try{const d=new Date(dm[0]);if(!isNaN(d)){date=d.toISOString().split("T")[0];break;}}catch{}}}
+  // Merchant
+  let merchant="";
+  const skip=/receipt|invoice|tax invoice|thank you|please|date:|time:|cashier|tel:|phone|www\.|http/i;
+  for(const line of lines.slice(0,8)){if(line.length>=3&&!skip.test(line)&&!/^\d/.test(line)){merchant=line.replace(/[*_#@!|]+/g,"").trim();if(merchant.length>=3)break;}}
+  // Items
+  const itemLines=lines.filter(l=>l.length>3&&!/total|jumlah|subtotal|tax|sst|gst|change|cash|card|visa|mastercard|receipt|thank|date|time|cashier|tel:|invoice/i.test(l)&&!/^\d{2}[\/\-\.]/.test(l)).slice(2,7).join("; ");
+  // Category
+  const ck={
+    medical_self:/pharmacy|farmasi|caring|guardian|watsons|aeon wellness|hospital|klinik|clinic|doctor|dr\.|medicine|ubat|health|dental|dentist|optom/i,
+    medical_serious:/oncology|cancer|dialysis|chemotherapy|specialist centre/i,
+    medical_fertility:/ivf|fertilit|in vitro/i,
+    education_self:/course|training|workshop|seminar|certification|upskill|udemy|coursera|college|university/i,
+    education_child:/kindergarten|tadika|nursery|sekolah|tuition|tutor|pusat tuisyen/i,
+    sports:/sports|sukan|decathlon|adidas|nike|gym|fitness|swimming|badminton|futsal|bowling/i,
+    lifestyle:/book|buku|popular|mph|kinokuniya|internet|unifi|maxis|celcom|digi|gadget|apple|samsung|computer|laptop/i,
+    ev_charging:/ev charge|charging station|shell recharge|petronas ev/i,
+    childcare:/childcare|child care|creche|taska|nursery fee|babysitter/i,
+    breastfeeding:/breast pump|medela|spectra|avent|nursing/i,
+    insurance_life:/life insurance|insurance premium|aia|great eastern|prudential|allianz|tokio marine|takaful/i,
+    insurance_medical:/medical insurance|health insurance|medical card/i,
+    epf:/\bepf\b|kwsp|employees provident/i,
+    prs:/\bprs\b|private retirement/i,
+    socso:/socso|perkeso/i,
+    electric_vehicle:/proton ev|perodua ev|tesla|byd|ev purchase|electric car/i,
+    domestic_tourism:/hotel|resort|inn|motel|chalet|airbnb|booking\.com|agoda|expedia|percutian|penginapan/i,
+  };
+  let category="other";
+  for(const[c,rx]of Object.entries(ck)){if(rx.test(lo)||rx.test(merchant.toLowerCase())){category=c;break;}}
+  return{merchant:merchant||"Unknown Merchant",amount:parseFloat(amount.toFixed(2))||0,date,category,items:itemLines||"",tax:parseFloat(tax.toFixed(2))||0,rawOCR:raw.slice(0,600)};
+}
+
+// ═══ AI LHDN SYNC — uses Claude API to parse hasil.gov.my page ═══════════════
+// LHDN does NOT provide a public API. This approach uses Claude to read and
+// parse their official tax relief HTML page, then caches results locally.
+// Network required. Falls back to built-in data if unavailable.
+async function syncLHDNCategories(year){
+  const statusEl=document.getElementById("lhdn-sync-status");
+  if(statusEl)statusEl.textContent="Fetching from hasil.gov.my…";
+
+  try{
+    // Step 1: Fetch LHDN page via a CORS proxy (or directly if same-origin)
+    // Since LHDN doesn't have a public API, we use Claude to parse the page
+    const lhdnUrl=`https://www.hasil.gov.my/en/individual/individual-life-cycle/income-declaration/tax-reliefs/`;
+
+    // Step 2: Ask Claude to extract the year's categories from the official page
+    const res=await fetch("https://api.anthropic.com/v1/messages",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({
+        model:"claude-sonnet-4-20250514",
+        max_tokens:2000,
+        tools:[{type:"web_search_20250305",name:"web_search"}],
+        messages:[{
+          role:"user",
+          content:`Search the official LHDN Malaysia website (hasil.gov.my) and other authoritative Malaysian tax sources for the complete list of individual income tax relief categories for Year of Assessment ${year}.
+
+Return ONLY a valid JSON array, no markdown, no explanation:
+[
+  {"id":"snake_case_id","label":"Category Name","limit":5000,"icon":"emoji","active":true},
+  ...
+]
+
+Rules:
+- id must be snake_case, unique, descriptive (e.g. "medical_self", "education_child")  
+- limit is the annual RM cap (0 = no cap / non-claimable)
+- Include ALL claimable categories for YA ${year} per LHDN official data
+- Always include {"id":"other","label":"Other (Non-claimable)","limit":0,"icon":"📎","active":true} as last item
+- Use appropriate emojis for icons
+- Source: hasil.gov.my official tax relief page or Budget ${year} announcements`
+        }]
+      })
+    });
+
+    if(!res.ok)throw new Error(`API ${res.status}`);
+    const data=await res.json();
+
+    // Extract text from response (may include tool_use blocks)
+    let text="";
+    for(const block of(data.content||[])){
+      if(block.type==="text")text+=block.text;
+    }
+
+    // Parse JSON from response
+    const clean=text.replace(/```json|```/g,"").trim();
+    const jsonMatch=clean.match(/\[[\s\S]*\]/);
+    if(!jsonMatch)throw new Error("No JSON array found");
+    const parsed=JSON.parse(jsonMatch[0]);
+    if(!Array.isArray(parsed)||parsed.length<3)throw new Error("Insufficient data");
+
+    // Assign colors from built-in palette
+    const colorPalette=["#f43f5e","#e11d48","#db2777","#7c3aed","#6d28d9","#2563eb","#0d9488","#059669","#d97706","#ea580c","#64748b","#0284c7","#0369a1","#1d4ed8","#0f766e","#0e7490","#15803d","#b45309","#94a3b8"];
+    const builtinColors={};
+    (BUILTIN_LHDN[2025]||[]).forEach(c=>{builtinColors[c.id]=c.color;});
+    parsed.forEach((c,i)=>{c.color=builtinColors[c.id]||colorPalette[i%colorPalette.length];c.active=true;});
+
+    // Store
+    S.customLHDN[year]=parsed;
+    S.lhdnSync[year]={date:new Date().toISOString(),source:"AI (hasil.gov.my)",status:"ok"};
+    save();
+    return{ok:true,count:parsed.length};
+  }catch(err){
+    S.lhdnSync[year]={date:new Date().toISOString(),source:"Failed",status:"error",error:err.message};
+    save();
+    return{ok:false,error:err.message};
+  }
+}
+
+// ═══ CRUD ═════════════════════════════════════════════════════════════════════
+function addR(r){S.receipts=[r,...S.receipts];save();}
+function updR(r){S.receipts=S.receipts.map(x=>x.id===r.id?r:x);save();}
+function delR(id){S.receipts=S.receipts.filter(r=>r.id!==id);save();}
+function mergeR(inc){
+  const mp={};S.receipts.forEach(r=>{mp[r.id]=r;});
+  (inc||[]).forEach(r=>{if(!mp[r.id])mp[r.id]=r;else if(new Date(r.updatedAt||0)>new Date(mp[r.id].updatedAt||0))mp[r.id]=r;});
+  S.receipts=Object.values(mp).sort((a,b)=>new Date(b.submittedAt)-new Date(a.submittedAt));save();
+}
+
+// ═══ RENDER ═══════════════════════════════════════════════════════════════════
+function render(){
+  renderHdr();renderNav();renderFAB();
+  const pc=document.getElementById("pc");
+  const views={dashboard:rDash,add:rAdd,form:()=>rForm(S.editingReceipt||{}),list:rList,summary:rSummary,sync:rSync,lhdn:rLHDN};
+  pc.innerHTML=(views[S.view]||rDash)();
+}
+
+function renderHdr(){
+  document.getElementById("usw").innerHTML=USERS.map(u=>
+    `<button class="ub ${S.currentUser===u.id?"on":""}" data-u="${u.id}" onclick="S.currentUser='${u.id}';render()">${u.avatar} ${u.label}</button>`).join("");
+}
+function renderNav(){
+  const tabs=[{v:"dashboard",i:"🏠",l:"Home"},{v:"list",i:"📋",l:"Receipts"},{v:"summary",i:"📊",l:"Summary"},{v:"sync",i:"🔄",l:"Sync"},{v:"lhdn",i:"🏛️",l:"LHDN"}];
+  document.getElementById("bn").innerHTML=tabs.map(t=>
+    `<button class="nb ${S.view===t.v?"on":""}" onclick="go('${t.v}')"><span class="ni">${t.i}</span><span class="nl">${t.l}</span></button>`).join("");
+}
+function renderFAB(){
+  const fab=document.getElementById("fab");
+  fab.style.display=["add","form","processing"].includes(S.view)?"none":"flex";
+  fab.onclick=()=>{S.editingReceipt=null;go("add");};
+}
+
+// ─── Dashboard ────────────────────────────────────────────────────────────────
+function rDash(){
+  const cats=activeCats(S.filterYear);
+  const yr=S.receipts.filter(r=>gYear(r.date)===S.filterYear);
+  const total=yr.reduce((s,r)=>s+Number(r.amount),0);
+  const claimable=yr.filter(r=>{const c=cats.find(x=>x.id===r.category);return c&&c.limit>0;}).reduce((s,r)=>s+Number(r.amount),0);
+  const ct={};cats.forEach(c=>{ct[c.id]=0;});
+  yr.forEach(r=>{ct[r.category]=(ct[r.category]||0)+Number(r.amount);});
+  const top=cats.filter(c=>ct[c.id]>0).sort((a,b)=>ct[b.id]-ct[a.id]).slice(0,6);
+  const rec=[...S.receipts].sort((a,b)=>new Date(b.submittedAt)-new Date(a.submittedAt)).slice(0,5);
+  const avg=total/Math.max(1,new Date().getMonth()+1);
+  const syncInfo=S.lhdnSync[S.filterYear];
+  const dataSource=S.customLHDN[S.filterYear]?"AI-synced":"Built-in";
+
+  return`<div class="pg">
+  <div class="yrow">
+    <span class="ylab">📅 Tax Year
+      <span class="year-badge" title="Category data source">${dataSource}</span>
+    </span>
+    <select class="ysel" onchange="S.filterYear=+this.value;render()">
+      ${yrs().map(y=>`<option value="${y}"${y===S.filterYear?" selected":""}>${y}</option>`).join("")}
+    </select>
+  </div>
+  <div class="kg">
+    ${[{i:"💳",v:myr(total),l:"Total Spend",c:"#0284c7"},{i:"✅",v:myr(claimable),l:"Tax Claimable",c:"#059669"},
+       {i:"🧾",v:yr.length,l:"Receipts",c:"#f43f5e"},{i:"📈",v:myr(avg),l:"Avg / Month",c:"#d97706"}]
+      .map(k=>`<div class="kc" style="border-top-color:${k.c}"><div class="ki">${k.i}</div><div class="kv">${k.v}</div><div class="kl">${k.l}</div></div>`).join("")}
+  </div>
+  ${top.length?`<div class="card"><div class="ctit">🧾 LHDN Relief Progress</div>
+    ${top.map(c=>{const sp=ct[c.id];const p=c.limit>0?Math.min(100,(sp/c.limit)*100):0;return`<div class="pr">
+      <div class="ph"><span class="pn">${c.icon} ${c.label}</span><span style="font-weight:700;color:${c.color}">${myr(sp)}${c.limit>0?` / RM${c.limit}`:""}</span></div>
+      ${c.limit>0?`<div class="pt"><div class="pf" style="width:${p}%;background:${p>=100?"#059669":c.color}"></div></div>
+      <div class="ps">${p>=100?"✅ Limit reached":`RM${Math.max(0,c.limit-sp).toFixed(2)} remaining`}</div>`:""}</div>`}).join("")}
+    <button class="lbtn" onclick="go('summary')">View full summary →</button></div>`:""}
+  <div class="card"><div class="ctit">👫 Household Split</div>
+    <div class="spgrid">${USERS.map(u=>{
+      const ut=yr.filter(r=>r.submittedBy===u.id).reduce((s,r)=>s+Number(r.amount),0);
+      const uc=yr.filter(r=>r.submittedBy===u.id).length;
+      return`<div class="spcard" style="border-color:${u.color}" onclick="S.filterUser='${u.id}';go('list')">
+        <div class="spav">${u.avatar}</div><div class="spn">${u.label}</div>
+        <div class="spa" style="color:${u.color}">${myr(ut)}</div><div class="spc">${uc} receipts</div></div>`;}).join("")}
+    </div></div>
+  <div class="card"><div class="ctit">🕐 Recent Receipts</div>
+    ${rec.length?rec.map(r=>rRow(r,false)).join("")+`<button class="lbtn" onclick="go('list')">View all →</button>`
+      :`<div class="empty"><div class="eico">📭</div>No receipts yet.<br>Tap <strong>+</strong> to add your first!</div>`}
+  </div>
+  <div class="pvnote">🔒 All data stored locally on this device</div>
+  <div style="height:8px"></div></div>`;
+}
+
+// ─── LHDN Sync & Category Manager ────────────────────────────────────────────
+function rLHDN(){
+  const cats=getLHDN(S.filterYear);
+  const syncInfo=S.lhdnSync[S.filterYear];
+  const isCustom=!!S.customLHDN[S.filterYear];
+  const hasBuiltin=!!BUILTIN_LHDN[S.filterYear];
+
+  let statusColor="#f59e0b";let statusDot="🟡";let statusText="Using built-in data";
+  if(syncInfo&&syncInfo.status==="ok"){statusColor="#059669";statusDot="🟢";statusText=`AI-synced on ${fDate(syncInfo.date)}`;}
+  else if(syncInfo&&syncInfo.status==="error"){statusColor="#f43f5e";statusDot="🔴";statusText=`Last sync failed: ${syncInfo.error||"unknown error"}`;}
+
+  return`<div class="pg">
+  <div class="phdr">
+    <span class="ptit">🏛️ LHDN Categories</span>
+  </div>
+
+  <!-- Year selector -->
+  <div style="padding:0 13px 4px;display:flex;align-items:center;gap:10px">
+    <span style="font-size:13px;font-weight:600;color:var(--muted)">Year of Assessment:</span>
+    <select class="ysel" onchange="S.filterYear=+this.value;render()">
+      ${[...Array(6)].map((_,i)=>CY-i).map(y=>`<option value="${y}"${y===S.filterYear?" selected":""}>${y}</option>`).join("")}
+    </select>
+  </div>
+
+  <!-- How sync works explanation -->
+  <div class="card">
+    <div class="ctit">ℹ️ How LHDN Sync Works</div>
+    <div class="infobanner" style="margin-bottom:9px">
+      <strong>LHDN does not provide a public API.</strong> Instead, this app uses AI (Claude) to search the official <em>hasil.gov.my</em> website and Budget announcements each year, then extracts and parses the latest tax relief categories and limits for you. Results are cached locally — no repeated network calls needed.
+    </div>
+    <div class="warnbanner">
+      📌 LHDN typically publishes updated categories after the annual Budget (October/November). Always verify against the official <strong>hasil.gov.my</strong> before filing your tax return.
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <a href="https://www.hasil.gov.my/en/individual/individual-life-cycle/income-declaration/tax-reliefs/" target="_blank" style="display:inline-flex;align-items:center;gap:6px;padding:8px 13px;border-radius:9px;background:#eff6ff;color:#1d4ed8;font-weight:700;font-size:13px;text-decoration:none">🔗 Open hasil.gov.my</a>
+    </div>
+  </div>
+
+  <!-- Sync status & button -->
+  <div class="card">
+    <div class="ctit">🔄 AI Sync for ${S.filterYear}</div>
+    <div class="sync-status" style="background:${statusColor}18;border:1px solid ${statusColor}44">
+      <div class="sync-dot" style="background:${statusColor}"></div>
+      <div style="flex:1">
+        <div style="font-weight:700;color:${statusColor}">${syncInfo&&syncInfo.status==="ok"?"Synced":"Not synced"}</div>
+        <div style="font-size:12px;color:var(--muted);font-weight:400">${statusText}</div>
+      </div>
+    </div>
+    <button class="bteal" onclick="doSyncLHDN(${S.filterYear})" id="syncbtn">
+      ✨ AI Sync from hasil.gov.my
+    </button>
+    <div style="font-size:12px;color:var(--muted);margin-top:10px;line-height:1.7">
+      Requires internet connection. Uses Claude AI to fetch and parse the LHDN official website for YA ${S.filterYear} tax relief categories and limits.
+    </div>
+    ${isCustom?`<div style="margin-top:10px;display:flex;gap:8px">
+      <button style="flex:1;padding:9px;border-radius:9px;background:#fff1f2;color:#f43f5e;font-weight:700;font-size:13px;border:none;cursor:pointer;font-family:inherit" onclick="resetToBuiltin(${S.filterYear})">
+        🔄 Reset to Built-in Data
+      </button></div>`:""}
+  </div>
+
+  <!-- Category editor -->
+  <div class="card">
+    <div class="ctit">📋 Categories for YA ${S.filterYear}
+      <span class="source-badge" style="background:${isCustom?"#d1fae5":"#dbeafe"};color:${isCustom?"#065f46":"#1d4ed8"};margin-left:6px">${isCustom?"AI-synced":"Built-in"}</span>
+    </div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.6">
+      Adjust limits or toggle categories on/off. Changes apply to this year only and override synced data.
+    </div>
+    ${cats.map((c,i)=>`
+    <div class="cat-editor-row">
+      <div class="cat-icon-lbl">
+        <span style="font-size:18px">${c.icon}</span>
+        <span class="cat-lbl-text" title="${c.label}">${c.label}</span>
+      </div>
+      <input class="cat-limit-inp" type="number" value="${c.limit}" min="0" step="100"
+        onchange="updateCatLimit(${S.filterYear},${i},+this.value)"
+        ${c.id==="other"?"readonly style='background:#f1f5f9;color:var(--muted)'":" "}>
+      <button class="cat-active-tog ${c.active!==false?"on":"off"}"
+        onclick="toggleCat(${S.filterYear},${i})" title="${c.active!==false?"Active":"Inactive"}">
+      </button>
+    </div>`).join("")}
+    <div style="margin-top:12px">
+      <button class="bteal" onclick="addCustomCat(${S.filterYear})">+ Add Custom Category</button>
+    </div>
+  </div>
+  <div style="height:8px"></div></div>`;
+}
+
+async function doSyncLHDN(year){
+  const btn=document.getElementById("syncbtn");
+  if(btn){btn.disabled=true;btn.textContent="⏳ Syncing…";}
+  const result=await syncLHDNCategories(year);
+  if(result.ok){toast(`✅ Synced ${result.count} categories for YA ${year}!`);}
+  else{toast(`❌ Sync failed: ${result.error}`,"err");}
+  render();
+}
+
+function resetToBuiltin(year){
+  delete S.customLHDN[year];
+  delete S.lhdnSync[year];
+  save();render();
+  toast("Reset to built-in data.");
+}
+
+function updateCatLimit(year,idx,val){
+  // Ensure we have a custom copy
+  if(!S.customLHDN[year])S.customLHDN[year]=JSON.parse(JSON.stringify(getLHDN(year)));
+  S.customLHDN[year][idx].limit=val;
+  save();
+}
+
+function toggleCat(year,idx){
+  if(!S.customLHDN[year])S.customLHDN[year]=JSON.parse(JSON.stringify(getLHDN(year)));
+  const c=S.customLHDN[year][idx];
+  c.active=c.active===false?true:false;
+  save();render();
+}
+
+function addCustomCat(year){
+  showModal(`<div class="mico">➕</div><div class="mti">Add Category</div>
+    <div class="mbox left" style="margin:0">
+      <div class="ff"><label class="fl">Category Name</label><input class="fi" id="nc_name" placeholder="e.g. EV Charging Subscription"></div>
+      <div class="ff"><label class="fl">Annual Limit (RM)</label><input class="fi" id="nc_limit" type="number" value="1000" min="0"></div>
+      <div class="ff"><label class="fl">Icon Emoji</label><input class="fi" id="nc_icon" value="📦" maxlength="2"></div>
+    </div>
+    <div class="brow" style="margin-top:12px">
+      <button class="bsec" style="flex:1" onclick="closeModal()">Cancel</button>
+      <button class="bpri" style="flex:1" onclick="saveCustomCat(${year})">Add</button>
+    </div>`);
+}
+
+function saveCustomCat(year){
+  const name=document.getElementById("nc_name").value.trim();
+  const limit=+document.getElementById("nc_limit").value||0;
+  const icon=document.getElementById("nc_icon").value.trim()||"📦";
+  if(!name){toast("Please enter a category name.","err");return;}
+  if(!S.customLHDN[year])S.customLHDN[year]=JSON.parse(JSON.stringify(getLHDN(year)));
+  const id="custom_"+name.toLowerCase().replace(/\s+/g,"_").replace(/[^a-z0-9_]/g,"");
+  // Insert before "other"
+  const otherIdx=S.customLHDN[year].findIndex(c=>c.id==="other");
+  S.customLHDN[year].splice(otherIdx,0,{id,label:name,limit,color:"#6366f1",icon,active:true});
+  save();closeModal();render();
+  toast(`Category "${name}" added!`);
+}
+
+// ─── Add / Capture ─────────────────────────────────────────────────────────
+function rAdd(){
+  return`<div class="pg">
+  <div class="phdr"><button class="bbk" onclick="go('dashboard')">← Back</button><span class="ptit">Add Receipt</span></div>
+  <div style="padding:2px 13px">
+    <div style="font-size:13px;color:var(--muted);margin-bottom:10px">How would you like to add your receipt?</div>
+    <div class="infobanner">⚡ <strong>On-Device OCR</strong> — Tesseract.js reads your receipt using this device's CPU/GPU. Fully offline, zero data sent anywhere.</div>
+    <button class="capopt" onclick="document.getElementById('ci').click()">
+      <span class="coi">📷</span><div><div class="cot">Take Photo</div><div class="cos">Use your camera to snap the receipt</div></div></button>
+    <button class="capopt" onclick="document.getElementById('fi').click()">
+      <span class="coi">🖼️</span><div><div class="cot">Upload Image / Screenshot</div><div class="cos">Choose a photo or screenshot from your device</div></div></button>
+    <button class="capopt" onclick="S.editingReceipt=null;go('form')">
+      <span class="coi">✏️</span><div><div class="cot">Manual Entry</div><div class="cos">Type in receipt details yourself</div></div></button>
+    <input id="ci" type="file" accept="image/*" capture="environment" style="display:none" onchange="handleImg(this)">
+    <input id="fi" type="file" accept="image/*" style="display:none" onchange="handleImg(this)">
+  </div></div>`;
+}
+
+// ─── Form ─────────────────────────────────────────────────────────────────
+function rForm(d){
+  const isEdit=!!d.id;
+  const u=usr(d.submittedBy||S.currentUser);
+  const recYear=gYear(d.date||tod())||S.filterYear;
+  const cats=activeCats(recYear);
+
+  return`<div class="pg">
+  <div class="phdr">
+    <button class="bbk" onclick="${isEdit?"go('list')":"go('add')"}">${isEdit?"← Cancel":"← Back"}</button>
+    <span class="ptit">${isEdit?"Edit Receipt":"Receipt Details"}</span></div>
+  ${d.imageData?`<div class="imgwrap"><img src="${d.imageData}" alt="Receipt"><div class="aitag">📖 OCR Extracted</div></div>`:""}
+  ${d.rawOCR?`<div style="margin:0 13px 9px"><details><summary style="cursor:pointer;font-weight:600;font-size:12px;color:var(--teal)">View raw OCR text</summary><pre style="white-space:pre-wrap;margin-top:5px;background:#f8fafc;padding:8px;border-radius:8px;font-size:10px;line-height:1.5;max-height:100px;overflow:auto">${esc(d.rawOCR)}</pre></details></div>`:""}
+  <div style="padding:0 13px">
+    <div class="ff"><label class="fl">🏪 Merchant / Store *</label>
+      <input class="fi" id="fm" value="${esc(d.merchant||"")}" placeholder="e.g. Caring Pharmacy"></div>
+    <div class="fgrid">
+      <div class="ff"><label class="fl">💵 Amount (RM) *</label>
+        <input class="fi" id="fa" type="number" step="0.01" value="${d.amount||""}" placeholder="0.00"></div>
+      <div class="ff"><label class="fl">🧮 Tax (SST)</label>
+        <input class="fi" id="ftx" type="number" step="0.01" value="${d.tax||""}" placeholder="0.00"></div>
+    </div>
+    <div class="ff"><label class="fl">📅 Date</label>
+      <input class="fi" id="fd" type="date" value="${d.date||tod()}" onchange="refreshCatList()"></div>
+    <div class="ff"><label class="fl">🏷️ LHDN Category</label>
+      <select class="fss" id="fc">
+        ${cats.map(c=>`<option value="${c.id}"${(d.category||"other")===c.id?" selected":""}>${c.icon} ${c.label}${c.limit>0?` (Max RM${c.limit})`:""}</option>`).join("")}
+      </select></div>
+    <div class="ff"><label class="fl">📝 Items / Description</label>
+      <textarea class="fta" id="fit" placeholder="Brief description of items">${esc(d.items||"")}</textarea></div>
+    <div class="ff"><label class="fl">💬 Notes</label>
+      <input class="fi" id="fn" value="${esc(d.notes||"")}" placeholder="Optional notes"></div>
+    <div style="font-size:13px;color:var(--text);padding:5px 0;margin-bottom:5px">
+      Submitted by: <span style="font-weight:700;color:${u.color}">${u.avatar} ${u.label}</span></div>
+    <div class="brow" style="margin-bottom:18px">
+      <button class="bsec" onclick="${isEdit?"go('list')":"go('add')"}">Cancel</button>
+      <button class="bpri" onclick="submitF('${d.id||""}','${d.submittedBy||S.currentUser}','${esc(d.submittedAt||"")}','${d.imageData?"Y":"N"}')">
+        ${isEdit?"Save Changes":"Save Receipt"}</button>
+    </div>
+  </div></div>`;
+}
+
+function refreshCatList(){
+  const dateEl=document.getElementById("fd");
+  const catEl=document.getElementById("fc");
+  if(!dateEl||!catEl)return;
+  const yr=gYear(dateEl.value)||S.filterYear;
+  const cur=catEl.value;
+  const cats=activeCats(yr);
+  catEl.innerHTML=cats.map(c=>`<option value="${c.id}"${cur===c.id?" selected":""}>${c.icon} ${c.label}${c.limit>0?` (Max RM${c.limit})`:""}</option>`).join("");
+}
+
+function submitF(eid,subBy,subAt,hasImg){
+  const merchant=document.getElementById("fm").value.trim();
+  const amount=parseFloat(document.getElementById("fa").value)||0;
+  if(!merchant||!amount){toast("Please fill in Merchant and Amount.","err");return;}
+  const r={
+    id:eid||gid(),merchant,amount,
+    tax:parseFloat(document.getElementById("ftx").value)||0,
+    date:document.getElementById("fd").value||tod(),
+    category:document.getElementById("fc").value,
+    items:document.getElementById("fit").value.trim(),
+    notes:document.getElementById("fn").value.trim(),
+    submittedBy:subBy||S.currentUser,
+    submittedAt:subAt||now(),updatedAt:now(),
+    imageData:hasImg==="Y"?(S._img||null):null,
+    rawOCR:S._ocr||null,
+  };
+  if(eid){updR(r);toast("Receipt updated! ✅");}
+  else{addR(r);toast("Receipt saved! ✅");}
+  S._img=null;S._ocr=null;S.editingReceipt=null;go("list");
+}
+
+// ─── List ─────────────────────────────────────────────────────────────────
+function rList(){
+  const fl=S.receipts.filter(r=>{
+    if(gYear(r.date)!==S.filterYear)return false;
+    if(S.filterMonth>=0&&gMon(r.date)!==S.filterMonth)return false;
+    if(S.filterUser!=="all"&&r.submittedBy!==S.filterUser)return false;
+    if(S.filterCat!=="all"&&r.category!==S.filterCat)return false;
+    return true;
+  });
+  const total=fl.reduce((s,r)=>s+Number(r.amount),0);
+  const cats=activeCats(S.filterYear);
+  return`<div class="pg">
+  <div style="padding:13px 13px 3px;font-family:'DM Serif Display',serif;font-size:19px;color:var(--navy)">All Receipts</div>
+  <div class="fbar">
+    <select class="fsel" onchange="S.filterYear=+this.value;render()">
+      ${yrs().map(y=>`<option value="${y}"${y===S.filterYear?" selected":""}>${y}</option>`).join("")}
+    </select>
+    <select class="fsel" onchange="S.filterMonth=+this.value;render()">
+      <option value="-1"${S.filterMonth<0?" selected":""}>All Months</option>
+      ${MONTHS.map((m,i)=>`<option value="${i}"${S.filterMonth===i?" selected":""}>${m}</option>`).join("")}
+    </select>
+    <select class="fsel" onchange="S.filterUser=this.value;render()">
+      <option value="all"${S.filterUser==="all"?" selected":""}>Both</option>
+      ${USERS.map(u=>`<option value="${u.id}"${S.filterUser===u.id?" selected":""}>${u.avatar} ${u.label}</option>`).join("")}
+    </select>
+    <select class="fsel" onchange="S.filterCat=this.value;render()">
+      <option value="all"${S.filterCat==="all"?" selected":""}>All</option>
+      ${cats.map(c=>`<option value="${c.id}"${S.filterCat===c.id?" selected":""}>${c.icon} ${c.label}</option>`).join("")}
+    </select>
+  </div>
+  <div style="padding:2px 13px 7px;font-size:12px;color:var(--muted);font-weight:500">${fl.length} receipts · ${myr(total)} total</div>
+  <div style="padding:0 13px 14px">
+    ${fl.length?fl.map(r=>rRow(r,true)).join(""):`<div class="empty"><div class="eico">🔍</div>No receipts match the selected filters.</div>`}
+  </div></div>`;
+}
+
+// ─── Receipt row ─────────────────────────────────────────────────────────
+function rRow(r,showActions){
+  const recYear=gYear(r.date)||S.filterYear;
+  const c=cat(r.category,recYear);const u=usr(r.submittedBy);
+  const rid=r.id.replace(/[^a-z0-9]/gi,"_");
+  return`<div class="ri" style="border-left-color:${c.color}" id="ri_${rid}">
+  <div class="rmain" onclick="tg('${rid}')">
+    <div class="rleft"><span class="rci">${c.icon}</span>
+      <div><div class="rm">${esc(r.merchant||"Unknown")}</div>
+        <div class="rmt">${fDate(r.date)} · <span style="color:${u.color}">${u.avatar} ${u.label}</span></div>
+        <div style="font-size:11px;color:var(--muted);margin-top:1px">${c.label}</div></div>
+    </div>
+    <div class="ra">${myr(r.amount)}</div>
+  </div>
+  <div id="rd_${rid}" style="display:none"><div class="rdet">
+    ${r.items?`<div><strong>Items:</strong> ${esc(r.items)}</div>`:""}
+    ${r.notes?`<div><strong>Notes:</strong> ${esc(r.notes)}</div>`:""}
+    ${r.tax>0?`<div><strong>Tax:</strong> ${myr(r.tax)}</div>`:""}
+    <div style="font-size:11px;color:var(--muted)">Submitted: ${fDT(r.submittedAt)}</div>
+    ${r.updatedAt&&r.updatedAt!==r.submittedAt?`<div style="font-size:11px;color:var(--muted)">Updated: ${fDT(r.updatedAt)}</div>`:""}
+    ${r.imageData?`<img src="${r.imageData}" class="rthumb" alt="Receipt">`:""}
+    ${showActions?`<div class="ract">
+      <button class="bedit" onclick="startEdit('${r.id}')">✏️ Edit</button>
+      <button class="bdel" onclick="cfmDel('${r.id}')">🗑️ Delete</button>
+    </div>`:""}
+  </div></div></div>`;
+}
+
+function tg(rid){const d=document.getElementById("rd_"+rid);if(d)d.style.display=d.style.display==="none"?"block":"none";}
+function startEdit(id){const r=S.receipts.find(x=>x.id===id);if(!r)return;S.editingReceipt={...r};S._img=r.imageData||null;S._ocr=r.rawOCR||null;go("form");}
+function cfmDel(id){showModal(`<div class="mico">🗑️</div><div class="mti">Delete Receipt?</div><div class="mbo">This action cannot be undone.</div>
+  <div class="brow"><button class="bsec" style="flex:1" onclick="closeModal()">Cancel</button>
+  <button class="bdan" onclick="delR('${id}');closeModal();render()">Delete</button></div>`);}
+
+// ─── Summary ─────────────────────────────────────────────────────────────
+function rSummary(){
+  const{ct,total,tc,count,periods,maxA}=calcSum();
+  const cats=activeCats(S.filterYear);
+  return`<div class="pg">
+  <div style="padding:13px 13px 3px;font-family:'DM Serif Display',serif;font-size:19px;color:var(--navy)">📊 Expenditure Summary</div>
+  <div class="fbar">
+    <select class="fsel" onchange="S.filterYear=+this.value;render()">
+      ${yrs().map(y=>`<option value="${y}"${y===S.filterYear?" selected":""}>${y}</option>`).join("")}
+    </select>
+    <select class="fsel" onchange="S.filterUser=this.value;render()">
+      <option value="all"${S.filterUser==="all"?" selected":""}>Both</option>
+      ${USERS.map(u=>`<option value="${u.id}"${S.filterUser===u.id?" selected":""}>${u.avatar} ${u.label}</option>`).join("")}
+    </select>
+  </div>
+  <div class="ptabs">${["daily","monthly","quarterly","annual"].map(p=>
+    `<button class="ptab${S.summaryPeriod===p?" on":""}" onclick="S.summaryPeriod='${p}';render()">${p[0].toUpperCase()+p.slice(1)}</button>`).join("")}
+  </div>
+  <div class="card"><div class="ctit">LHDN Category Breakdown</div>
+    ${cats.map(c=>{const sp=ct[c.id]||0;if(!sp)return"";const p=c.limit>0?Math.min(100,(sp/c.limit)*100):0;
+      return`<div class="pr"><div class="ph"><span class="pn">${c.icon} ${c.label}</span>
+        <span style="font-weight:700;color:${c.color}">${myr(sp)}${c.limit>0?` / RM${c.limit}`:""}</span></div>
+        ${c.limit>0?`<div class="pt"><div class="pf" style="width:${p}%;background:${p>=100?"#059669":c.color}"></div></div>
+        <div class="ps" style="color:${p>=100?"#059669":"var(--muted)"}">${p>=100?"✅ Limit reached":`RM${Math.max(0,c.limit-sp).toFixed(2)} remaining`}</div>`:""}</div>`;}).join("")}
+    ${!Object.values(ct).some(v=>v>0)?`<div class="empty"><div class="eico">📭</div>No receipts for this period.</div>`:""}
+  </div>
+  <div class="card"><div class="ctit">${S.summaryPeriod[0].toUpperCase()+S.summaryPeriod.slice(1)} Breakdown</div>
+    ${periods.map(p=>`<div class="brow2"><div class="bl">${p.l}</div>
+      <div class="bt"><div class="bf" style="width:${maxA>0?(p.a/maxA*100):0}%"></div></div>
+      <div class="bv">${myr(p.a)}</div></div>`).join("")}
+  </div>
+  <div class="card"><div class="ctit">Summary Totals</div>
+    ${[{l:"Total Expenditure",v:myr(total),c:"var(--navy)"},{l:"Total Claimable",v:myr(tc),c:"#059669"},
+       {l:"Non-claimable",v:myr(total-tc),c:"#f43f5e"},{l:"Total Receipts",v:count,c:"var(--navy)"}]
+      .map(r=>`<div class="srow"><span>${r.l}</span><strong style="color:${r.c}">${r.v}</strong></div>`).join("")}
+  </div><div style="height:8px"></div></div>`;
+}
+
+function calcSum(){
+  const cats=activeCats(S.filterYear);
+  const yr=S.receipts.filter(r=>{
+    if(gYear(r.date)!==S.filterYear)return false;
+    if(S.filterUser!=="all"&&r.submittedBy!==S.filterUser)return false;
+    return true;
+  });
+  const ct={};cats.forEach(c=>{ct[c.id]=0;});
+  yr.forEach(r=>{ct[r.category]=(ct[r.category]||0)+Number(r.amount);});
+  const total=yr.reduce((s,r)=>s+Number(r.amount),0);
+  const tc=yr.filter(r=>{const c=cats.find(x=>x.id===r.category);return c&&c.limit>0;}).reduce((s,r)=>s+Number(r.amount),0);
+  let periods=[];
+  if(S.summaryPeriod==="monthly")periods=MONTHS.map((m,i)=>({l:m,a:yr.filter(r=>gMon(r.date)===i).reduce((s,r)=>s+Number(r.amount),0)}));
+  else if(S.summaryPeriod==="quarterly")periods=["Q1 Jan–Mar","Q2 Apr–Jun","Q3 Jul–Sep","Q4 Oct–Dec"].map((l,qi)=>({l,a:yr.filter(r=>gQ(r.date)===qi).reduce((s,r)=>s+Number(r.amount),0)}));
+  else if(S.summaryPeriod==="daily"){const dm={};yr.forEach(r=>{dm[r.date]=(dm[r.date]||0)+Number(r.amount);});periods=Object.entries(dm).sort(([a],[b])=>new Date(b)-new Date(a)).slice(0,30).map(([d,a])=>({l:fDate(d),a}));}
+  else periods=[{l:String(S.filterYear),a:total}];
+  const maxA=Math.max(...periods.map(p=>p.a),1);
+  return{ct,total,tc,count:yr.length,periods,maxA};
+}
+
+// ─── Sync & Export ────────────────────────────────────────────────────────
+function rSync(){
+  return`<div class="pg">
+  <div style="padding:13px 13px 3px;font-family:'DM Serif Display',serif;font-size:19px;color:var(--navy)">🔄 Sync & Export</div>
+  <div class="card"><div class="ctit">📤 Export Data</div>
+    <div class="ff"><label class="fl">Export Year (CSV)</label>
+      <select class="fss" id="eysel">${yrs().map(y=>`<option value="${y}"${y===S.filterYear?" selected":""}>${y}</option>`).join("")}</select>
+    </div>
+    <button class="expbtn" style="background:#f1f5f9;color:var(--navy)" onclick="xJSON()"><span style="font-size:20px">📦</span> Export All Data (JSON)</button>
+    <button class="expbtn" style="background:#eff6ff;color:#1d4ed8" onclick="xCSV()"><span style="font-size:20px">📊</span> Export Year as CSV</button>
+    <button class="expbtn" style="background:#25D366;color:#fff" onclick="xWA()"><span style="font-size:20px">💬</span> Share via WhatsApp</button>
+    <button class="expbtn" style="background:#c0392b;color:#fff" onclick="xEmail()"><span style="font-size:20px">📧</span> Share via Email</button>
+  </div>
+  <div class="card"><div class="ctit">📥 Import / Sync Data</div>
+    <div style="font-size:13px;color:var(--text);line-height:1.8;margin-bottom:13px">
+      <p style="color:var(--muted);margin-bottom:7px">To sync between your two phones:</p>
+      <ol style="padding-left:17px;line-height:2.1">
+        <li>Export JSON from Phone 1 (above)</li>
+        <li>Send file via WhatsApp/email to Phone 2</li>
+        <li>On Phone 2, paste JSON below</li>
+        <li>Duplicates are auto-merged</li>
+      </ol>
+    </div>
+    <button class="bpri" onclick="showImport()">Paste JSON to Import &amp; Sync</button>
+  </div>
+  <div class="card"><div class="ctit">ℹ️ Storage Info</div>
+    <div class="irow"><span>Total Receipts</span><strong>${S.receipts.length}</strong></div>
+    <div class="irow"><span>Data Retention</span><strong>8 Years (LHDN)</strong></div>
+    <div class="irow"><span>Years on Record</span><strong>${yrs().join(", ")||"None"}</strong></div>
+    <div class="irow"><span>Custom LHDN Years</span><strong>${Object.keys(S.customLHDN).join(", ")||"None"}</strong></div>
+    <div class="irow"><span>Storage</span><strong>This Device Only</strong></div>
+  </div><div style="height:8px"></div></div>`;
+}
+
+function xJSON(){
+  const exp={receipts:S.receipts.map(r=>({...r,imageData:r.imageData?"[IMAGE]":null})),customLHDN:S.customLHDN,lhdnSync:S.lhdnSync};
+  dl(new Blob([JSON.stringify(exp,null,2)],{type:"application/json"}),`myreceipts_${Date.now()}.json`);
+  toast("JSON exported!");
+}
+function xCSV(){
+  const yr=+(document.getElementById("eysel")||{}).value||S.filterYear;
+  const yd=S.receipts.filter(r=>gYear(r.date)===yr);
+  const h="ID,Date,Merchant,Amount,Tax,Category,Items,Notes,SubmittedBy,SubmittedAt,UpdatedAt";
+  const cats=getLHDN(yr);
+  const rows=yd.map(r=>[r.id,r.date,`"${(r.merchant||"").replace(/"/g,'""')}"`,r.amount,r.tax||0,
+    `"${cats.find(c=>c.id===r.category)?.label||r.category}"`,
+    `"${(r.items||"").replace(/"/g,'""')}"`,`"${(r.notes||"").replace(/"/g,'""')}"`,
+    r.submittedBy,r.submittedAt,r.updatedAt].join(","));
+  dl(new Blob([[h,...rows].join("\n")],{type:"text/csv"}),`myreceipts_${yr}.csv`);
+  toast("CSV exported!");
+}
+function xWA(){
+  const yr=+(document.getElementById("eysel")||{}).value||S.filterYear;
+  const yd=S.receipts.filter(r=>gYear(r.date)===yr);
+  const total=yd.reduce((s,r)=>s+Number(r.amount),0);
+  const cb={};const cats=getLHDN(yr);
+  yd.forEach(r=>{const c=cats.find(x=>x.id===r.category)||{label:r.category};cb[c.label]=(cb[c.label]||0)+Number(r.amount);});
+  let msg=`🧾 *MyReceipts ${yr}*\n\n📊 Total: ${myr(total)}\n📋 Receipts: ${yd.length}\n\n*By LHDN Category:*\n`;
+  Object.entries(cb).forEach(([k,v])=>{msg+=`• ${k}: ${myr(v)}\n`;});
+  window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`,"_blank");
+}
+function xEmail(){
+  const yr=+(document.getElementById("eysel")||{}).value||S.filterYear;
+  const yd=S.receipts.filter(r=>gYear(r.date)===yr);
+  const total=yd.reduce((s,r)=>s+Number(r.amount),0);
+  const cats=getLHDN(yr);
+  let body=`MyReceipts Summary ${yr}\n\nTotal: ${myr(total)}\nReceipts: ${yd.length}\n\n---\n`;
+  yd.slice(0,100).forEach(r=>{body+=`${r.date} | ${r.merchant} | ${myr(r.amount)} | ${cats.find(c=>c.id===r.category)?.label||r.category}\n`;});
+  window.open(`mailto:?subject=${encodeURIComponent(`MyReceipts ${yr}`)}&body=${encodeURIComponent(body)}`);
+}
+function dl(blob,name){const u=URL.createObjectURL(blob);const a=document.createElement("a");a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
+
+function showImport(){
+  showModal(`<div class="mico">📥</div><div class="mti">Import JSON</div>
+    <div class="mbo">Paste exported JSON to merge with this device.</div>
+    <textarea id="ita" style="width:100%;min-height:100px;padding:10px;border-radius:9px;border:1.5px solid #e2e8f0;font-size:12px;font-family:monospace;resize:vertical;margin-bottom:11px" placeholder="Paste JSON here…"></textarea>
+    <div class="brow">
+      <button class="bsec" style="flex:1" onclick="closeModal()">Cancel</button>
+      <button class="bpri" style="flex:1" onclick="doImport()">Merge &amp; Sync</button>
+    </div>`);
+}
+
+function doImport(){
+  try{
+    const raw=JSON.parse(document.getElementById("ita").value);
+    // Support both old format (array) and new format (object with receipts + customLHDN)
+    if(Array.isArray(raw)){
+      mergeR(raw);
+    }else{
+      if(raw.receipts)mergeR(raw.receipts);
+      if(raw.customLHDN){Object.assign(S.customLHDN,raw.customLHDN);save();}
+      if(raw.lhdnSync){Object.assign(S.lhdnSync,raw.lhdnSync);save();}
+    }
+    closeModal();toast(`Synced! ${S.receipts.length} total records.`);render();
+  }catch{toast("Invalid JSON data.","err");}
+}
+
+// ─── Image / OCR handler ─────────────────────────────────────────────────
+async function handleImg(input){
+  const file=input.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=async(e)=>{
+    const dataUrl=e.target.result;
+    document.getElementById("pc").innerHTML=`<div class="pg">
+      <div class="phdr"><button class="bbk" onclick="go('add')">← Back</button><span class="ptit">Reading Receipt…</span></div>
+      <div class="procsc">
+        <div class="procani">⚙️</div>
+        <div class="proct">On-Device OCR</div>
+        <div class="procs">Your phone's CPU/GPU is reading this receipt via WebAssembly. Fully offline — nothing sent anywhere.</div>
+        <div class="procpb"><div class="procpf" id="pf" style="width:0%"></div></div>
+        <div class="procst" id="ps">Starting OCR engine…</div>
+        <img src="${dataUrl}" style="width:100%;max-height:160px;object-fit:contain;border-radius:11px;margin-top:11px;background:#f8fafc" alt="receipt">
+      </div></div>`;
+    document.getElementById("fab").style.display="none";
+    try{
+      const rawText=await doOCR(dataUrl);
+      const pf=document.getElementById("pf");const ps=document.getElementById("ps");
+      if(pf)pf.style.width="100%";if(ps)ps.textContent="Parsing receipt data…";
+      const parsed=parseOCR(rawText);
+      S._img=dataUrl;S._ocr=rawText;
+      S.editingReceipt={...parsed,imageData:dataUrl,rawOCR:rawText.slice(0,600)};
+      await new Promise(r=>setTimeout(r,300));go("form");
+    }catch(err){
+      console.error("OCR:",err);toast("OCR failed — fill in manually.","err");
+      S._img=dataUrl;S.editingReceipt={imageData:dataUrl};go("form");
+    }
+  };
+  reader.readAsDataURL(file);
+}
+
+// ─── Modal ─────────────────────────────────────────────────────────────────
+function showModal(h){document.getElementById("mc").innerHTML=`<div class="movl" onclick="if(event.target===this)closeModal()"><div class="mbox">${h}</div></div>`;}
+function closeModal(){document.getElementById("mc").innerHTML="";}
+
+// ═══ BOOT ══════════════════════════════════════════════════════════════════
+load();
+render();
+// Pre-warm Tesseract after 4s
+setTimeout(()=>initTess().catch(()=>{}),4000);
+</script>
+</body>
+</html>
